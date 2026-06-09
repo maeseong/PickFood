@@ -9,34 +9,42 @@ struct RouletteView: View {
     @State private var isSpinning: Bool = false
     @State private var selectedMenu: String? = nil
     
+    // 룰렛 조각 색상
+    let rouletteColors: [Color] = [
+        Color(red: 1.0, green: 0.5, blue: 0.4),
+        Color(red: 1.0, green: 0.8, blue: 0.4),
+        Color(red: 1.0, green: 0.6, blue: 0.5)
+    ]
+    
     var body: some View {
         ZStack {
-            Color(UIColor.systemGroupedBackground)
+            Color.appBackground
                 .ignoresSafeArea()
             
-            VStack(spacing: 30) {
-                // 상단 안내 문구
+            VStack(spacing: 0) {
+                // 상단 정보창 디자인
                 VStack(spacing: 12) {
-                    Text("선택된 종류: \(category.rawValue)")
-                        .font(.headline)
+                    Text("\(category.rawValue) 리스트")
+                        .font(.system(.headline, design: .rounded))
+                        .fontWeight(.bold)
                         .foregroundColor(.gray)
                     
                     if let menu = selectedMenu {
-                        Text("오늘 추천 메뉴는\n[\(menu)] 입니다!")
-                            .font(.system(size: 26, weight: .black, design: .rounded))
+                        Text("추천 메뉴는 \(menu)입니다")
+                            .font(.system(size: 26, weight: .heavy, design: .rounded))
                             .foregroundColor(.orange)
                             .multilineTextAlignment(.center)
                     } else {
-                        Text("룰렛을 돌려\n세부 메뉴를 정하세요")
+                        Text("바로 룰렛을 돌려보세요")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .multilineTextAlignment(.center)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 25)
+                .padding(.vertical, 30)
                 .background(Color.white)
-                .cornerRadius(20)
-                .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+                .cornerRadius(25)
+                .shadow(color: Color.black.opacity(0.04), radius: 15, x: 0, y: 5)
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
                 
@@ -45,47 +53,57 @@ struct RouletteView: View {
                 // 룰렛 그래픽 영역
                 ZStack(alignment: .top) {
                     ZStack {
+                        // 룰렛 배경 원
                         Circle()
                             .fill(Color.white)
-                            .frame(width: 310, height: 310)
-                            .shadow(color: Color.black.opacity(0.15), radius: 15, x: 0, y: 10)
+                            .frame(width: 315, height: 315)
+                            .shadow(color: Color.black.opacity(0.1), radius: 20, x: 0, y: 10)
                         
                         // category.rouletteItems를 참조
                         ForEach(0..<category.rouletteItems.count, id: \.self) { index in
                             let sliceAngle = 360.0 / Double(category.rouletteItems.count)
                             let startAngle = Double(index) * sliceAngle - 90.0 - (sliceAngle / 2)
                             let endAngle = startAngle + sliceAngle
+                            let baseColor = rouletteColors[index % rouletteColors.count]
+                            let sliceGradient = RadialGradient(
+                                colors: [baseColor.opacity(0.8), baseColor],
+                                center: .center,
+                                startRadius: 0,
+                                endRadius: 150
+                            )
                             
                             RouletteSlice(startAngle: .degrees(startAngle), endAngle: .degrees(endAngle))
-                                .fill(sliceColor(for: index, total: category.rouletteItems.count))
+                                .fill(sliceGradient)
                                 .overlay(
                                     RouletteSlice(startAngle: .degrees(startAngle), endAngle: .degrees(endAngle))
-                                        .stroke(Color.white, lineWidth: 3)
+                                        .stroke(Color.white, lineWidth: 2)
                                 )
                             
-                            // 데이터 창고에서 꺼내오기
+                            // 폰트
                             Text(category.rouletteItems[index])
-                                .font(.system(size: 18, weight: .black, design: .rounded))
+                                .font(.system(size: 18, weight: .heavy, design: .rounded))
                                 .foregroundColor(.white)
-                                .shadow(color: .black.opacity(0.2), radius: 1, x: 1, y: 1)
-                                .offset(y: -100)
+                                .shadow(color: .black.opacity(0.15), radius: 1, x: 1, y: 1)
+                                .offset(y: -105)
                                 .rotationEffect(.degrees(Double(index) * sliceAngle))
                         }
                         
+                        // 중앙 원 디자인
                         Circle()
-                            .fill(Color.white)
-                            .frame(width: 30, height: 30)
-                            .shadow(color: Color.black.opacity(0.2), radius: 3, x: 0, y: 2)
+                            .fill(LinearGradient(colors: [Color.white, Color(red: 0.9, green: 0.9, blue: 0.9)], startPoint: .top, endPoint: .bottom))
+                            .frame(width: 35, height: 35)
+                            .shadow(color: Color.black.opacity(0.15), radius: 5, x: 0, y: 3)
                     }
                     .frame(width: 300, height: 300)
                     .rotationEffect(.degrees(rotationAngle))
                     
+                    // 고정 핀 디자인
                     Image(systemName: "arrowtriangle.down.fill")
                         .resizable()
                         .frame(width: 40, height: 40)
                         .foregroundColor(.red)
-                        .shadow(color: Color.black.opacity(0.3), radius: 5, x: 0, y: 3)
-                        .offset(y: -25)
+                        .shadow(color: Color.black.opacity(0.2), radius: 5, x: 0, y: 3)
+                        .offset(y: -28)
                 }
                 
                 Spacer()
@@ -96,47 +114,53 @@ struct RouletteView: View {
                         sharedState.searchMenu = menu
                         sharedState.selectedTab = 2
                     }) {
-                        Text("주변 \(menu) 식당 찾기")
-                            .font(.title3)
+                        Text("내 주변 \(menu) 식당 찾기")
+                            .font(.system(.title3, design: .rounded))
                             .fontWeight(.bold)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                             .background(
-                                LinearGradient(colors: [Color.green.opacity(0.8), Color.green], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                LinearGradient(colors: [Color(red: 0.2, green: 0.8, blue: 0.5), Color(red: 0.1, green: 0.7, blue: 0.4)], startPoint: .topLeading, endPoint: .bottomTrailing)
                             )
-                            .cornerRadius(16)
-                            .shadow(color: .green.opacity(0.4), radius: 10, x: 0, y: 5)
+                            .cornerRadius(20)
+                            .shadow(color: Color(red: 0.1, green: 0.7, blue: 0.4).opacity(0.3), radius: 10, x: 0, y: 5)
                             .padding(.horizontal, 24)
                     }
                 } else {
                     Button(action: spinRoulette) {
-                        Text(isSpinning ? "고르는 중..." : "룰렛 돌리기")
-                            .font(.title3)
+                        Text(isSpinning ? "메뉴 추천 중..." : "룰렛 돌리기")
+                            .font(.system(.title3, design: .rounded))
                             .fontWeight(.bold)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                             .background(
-                                LinearGradient(colors: [isSpinning ? Color.gray.opacity(0.8) : Color.orange.opacity(0.9), isSpinning ? Color.gray : Color.orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                LinearGradient(colors: [isSpinning ? .gray : .orange, isSpinning ? .gray : .yellow], startPoint: .topLeading, endPoint: .bottomTrailing)
                             )
-                            .cornerRadius(16)
-                            .shadow(color: isSpinning ? .clear : .orange.opacity(0.4), radius: 10, x: 0, y: 5)
+                            .cornerRadius(20)
+                            .shadow(color: isSpinning ? .clear : .orange.opacity(0.3), radius: 10, x: 0, y: 5)
                             .padding(.horizontal, 24)
                     }
                     .disabled(isSpinning)
                 }
             }
-            .padding(.bottom, 40)
+            .padding(.bottom, 30)
         }
         .toolbarBackground(.hidden, for: .navigationBar)
+        // 네비게이션바 타이틀
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("\(category.rawValue) 메뉴 룰렛")
+                    .font(.system(.headline, design: .rounded))
+                    .fontWeight(.bold)
+            }
+        }
     }
     
     private func sliceColor(for index: Int, total: Int) -> Color {
-        if total % 2 != 0 && index == total - 1 {
-            return .red.opacity(0.8)
-        }
-        return index % 2 == 0 ? Color.orange.opacity(0.9) : Color.yellow.opacity(0.9)
+        // 홀수개일 때 마지막 조각 색상 겹침 방지
+        return rouletteColors[index % rouletteColors.count]
     }
     
     func spinRoulette() {
@@ -144,13 +168,13 @@ struct RouletteView: View {
         selectedMenu = nil
         
         let randomExtraAngle = Double.random(in: 0...360)
-        let totalRotation = 360.0 * Double.random(in: 4...6) + randomExtraAngle
+        let totalRotation = 360.0 * Double.random(in: 6...9) + randomExtraAngle
         
-        withAnimation(.easeOut(duration: 3.5)) {
+        withAnimation(.easeOut(duration: 4.0)) {
             rotationAngle += totalRotation
         }
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
             isSpinning = false
             
             // category.rouletteItems를 기반으로 계산
@@ -167,6 +191,7 @@ struct RouletteView: View {
     }
 }
 
+// 룰렛 도형 그리기 도구
 struct RouletteSlice: Shape {
     var startAngle: Angle
     var endAngle: Angle
@@ -179,9 +204,4 @@ struct RouletteSlice: Shape {
         path.closeSubpath()
         return path
     }
-}
-
-#Preview {
-    RouletteView(category: .korean)
-        .environmentObject(SharedState())
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 import Combine
 
-// 1. 커스텀 룰렛 1개의 형태를 정의하는 구조체
+// 커스텀 룰렛 1개의 형태를 정의하는 구조체
 struct CustomRoulette: Identifiable, Codable {
     var id = UUID()
     var title: String
@@ -12,6 +12,10 @@ class SharedState: ObservableObject {
     @Published var selectedTab: Int = 1
     @Published var searchMenu: String = ""
     
+    // 같은 탭을 다시 눌렀을 때 화면을 루트로 리셋
+    @Published var homeResetID = UUID()
+    @Published var curationResetID = UUID()
+    
     // 기존 검색 기록
     @Published var favoriteMenus: [String] = [] {
         didSet {
@@ -21,7 +25,7 @@ class SharedState: ObservableObject {
         }
     }
     
-    // ⭐️ 추가됨: 사용자가 만든 커스텀 룰렛 목록
+    // 사용자가 만든 커스텀 룰렛 목록
     @Published var customRoulettes: [CustomRoulette] = [] {
         didSet {
             if let encoded = try? JSONEncoder().encode(customRoulettes) {
@@ -37,19 +41,16 @@ class SharedState: ObservableObject {
             self.favoriteMenus = decoded
         }
         
-        // ⭐️ 커스텀 룰렛 목록 불러오기
+        // 커스텀 룰렛 목록 불러오기
         if let savedRoulettes = UserDefaults.standard.data(forKey: "CustomRoulettes"),
            let decodedRoulettes = try? JSONDecoder().decode([CustomRoulette].self, from: savedRoulettes) {
             self.customRoulettes = decodedRoulettes
         } else {
-            // 처음 켰을 때 예시 데이터 제공
-            self.customRoulettes = [
-                CustomRoulette(title: "회사 근처 점심", items: ["김밥천국", "국밥집", "중국집", "편의점"])
-            ]
+            // 빈 배열로 초기화
+            self.customRoulettes = []
         }
     }
     
-    // 기존 함수들 유지
     func addFavorite(_ menu: String) {
         if !favoriteMenus.contains(menu) {
             favoriteMenus.insert(menu, at: 0)
@@ -60,8 +61,11 @@ class SharedState: ObservableObject {
         favoriteMenus.remove(atOffsets: offsets)
     }
     
-    // ⭐️ 커스텀 룰렛 삭제 함수
     func deleteCustomRoulette(at offsets: IndexSet) {
         customRoulettes.remove(atOffsets: offsets)
+    }
+    
+    func deleteRoulette(id: UUID) {
+        customRoulettes.removeAll { $0.id == id }
     }
 }
